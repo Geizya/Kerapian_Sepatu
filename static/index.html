@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Analisis Kerapian Sepatu Lab</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --ok: #16a34a;
+      --ok-bg: #f0fdf4;
+      --bad: #dc2626;
+      --bad-bg: #fef2f2;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .wrap {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 28px 18px 48px;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+    }
+    h1 { font-size: 1.35rem; margin: 0; font-weight: 700; }
+    .sub { font-size: 0.88rem; color: var(--muted); margin: 2px 0 0; }
+    .pill {
+      font-size: 0.8rem;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin: 20px 0 16px;
+    }
+    .tab {
+      padding: 9px 16px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.92rem;
+    }
+    .tab.active {
+      background: var(--text);
+      color: #fff;
+      border-color: var(--text);
+    }
+    .card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+    }
+    .hidden { display: none; }
+    .drop {
+      border: 1.5px dashed #cbd5e1;
+      border-radius: 10px;
+      background: var(--surface);
+      padding: 28px 16px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color .15s;
+    }
+    .drop:hover, .drop.drag { border-color: var(--primary); }
+    .btn {
+      padding: 9px 15px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    .btn.primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-top: 14px;
+      padding: 12px;
+      background: var(--surface);
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      font-size: 0.85rem;
+    }
+    .controls label { display: flex; flex-direction: column; gap: 4px; color: var(--muted); }
+    .controls input, .controls select {
+      padding: 6px 8px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.88rem;
+    }
+    .media-box {
+      position: relative;
+      margin-top: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 240px;
+    }
+    video, #previewImg {
+      max-width: 100%;
+      max-height: 380px;
+      display: block;
+    }
+    .video-stage {
+      position: relative;
+      display: inline-block;
+      line-height: 0;
+    }
+    .roi-box {
+      position: absolute;
+      left: 15%; top: 25%; width: 70%; height: 70%;
+      border: 2px dashed var(--primary);
+      border-radius: 6px;
+      pointer-events: none;
+    }
+    .result {
+      margin-top: 16px;
+      padding: 14px 16px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .result.rapi { background: var(--ok-bg); border-color: #bbf7d0; }
+    .result.berantakan { background: var(--bad-bg); border-color: #fecaca; }
+    .badge {
+      font-size: 1.05rem;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .rapi .badge { color: var(--ok); }
+    .berantakan .badge { color: var(--bad); }
+    .meta { font-size: 0.85rem; color: var(--muted); }
+    .log {
+      margin-top: 12px;
+      padding-left: 18px;
+      font-size: 0.84rem;
+      color: var(--muted);
+      max-height: 120px;
+      overflow-y: auto;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Analisis Kerapian Sepatu Lab</h1>
+        <p class="sub">14 Fitur RGB &amp; GLCM (XGBoost) &bull; Upload Gambar, Kamera Laptop, &amp; ESP32-CAM</p>
+      </div>
+      <span id="healthPill" class="pill">Memuat model...</span>
+    </header>
+
+    <div class="tabs">
+      <button class="tab active" data-tab="upload">Upload Gambar</button>
+      <button class="tab" data-tab="camera">Kamera Real-Time</button>
+      <button class="tab" data-tab="esp32">ESP32-CAM (ShoeSense)</button>
+    </div>
+
+    <!-- TAB UPLOAD -->
+    <section id="tab-upload" class="card">
+      <div id="dropZone" class="drop">
+        <strong>Klik atau tarik foto sepatu depan lab ke sini</strong>
+        <div class="sub">Format: JPG, JPEG, PNG, BMP</div>
+        <input id="fileInput" type="file" accept="image/*" hidden />
+      </div>
+      <div class="row" style="margin-top: 12px;">
+        <label style="font-size:0.85rem;color:var(--muted);">
+          <input id="uploadAutoAudio" type="checkbox" checked /> Bunyikan <code>pengingat.mp3</code> jika berantakan
+        </label>
+        <button class="btn" id="testAudioBtn1">Uji Suara</button>
+      </div>
+      <div id="uploadMedia" class="media-box hidden">
+        <img id="previewImg" alt="Pratinjau gambar" />
+      </div>
+      <div id="uploadResult" class="result hidden"></div>
+    </section>
+
+    <!-- TAB KAMERA -->
+    <section id="tab-camera" class="card hidden">
+      <div class="row">
+        <button id="startCamBtn" class="btn primary">Mulai Kamera &amp; Aktifkan Suara</button>
+        <button id="stopCamBtn" class="btn" disabled>Hentikan</button>
+        <button id="testAudioBtn2" class="btn">Uji Suara</button>
+        <label style="font-size:0.85rem;color:var(--muted);">
+          <input id="useRoi" type="checkbox" /> Fokus Area Tengah-Bawah (ROI Opsional)
+        </label>
+      </div>
+
+      <div class="controls">
+        <label>Sumber Kamera
+          <select id="camSel">
+            <option value="default">Otomatis (Default)</option>
+            <option value="environment">Kamera Belakang (HP)</option>
+            <option value="user">Kamera Depan / Webcam</option>
+          </select>
+        </label>
+        <label>Interval Cek (detik)
+          <select id="intervalSel">
+            <option value="500">0.5 detik</option>
+            <option value="1000" selected>1.0 detik</option>
+            <option value="2000">2.0 detik</option>
+          </select>
+        </label>
+        <label>Ambang Berantakan (%)
+          <input id="threshInput" type="number" min="40" max="95" value="58" />
+        </label>
+        <label>Konsekutif Alarm (x)
+          <input id="consecInput" type="number" min="1" max="10" value="3" />
+        </label>
+        <label>Cooldown Audio (detik)
+          <input id="cooldownInput" type="number" min="5" max="120" value="20" />
+        </label>
+      </div>
+
+      <div class="media-box">
+        <div class="video-stage">
+          <video id="video" autoplay playsinline muted></video>
+          <div id="roiOverlay" class="roi-box hidden"></div>
+        </div>
+      </div>
+
+      <div id="camResult" class="result">
+        <div>
+          <div class="badge">MENUNGGU KAMERA</div>
+          <div class="meta">Tekan "Mulai Kamera &amp; Aktifkan Suara" untuk memantau.</div>
+        </div>
+        <div class="pill">Streak: 0/3</div>
+      </div>
+      <ul id="camLog" class="log"></ul>
+    </section>
+
+    <!-- TAB ESP32-CAM -->
+    <section id="tab-esp32" class="card hidden">
+      <div class="controls" style="margin-top: 0;">
+        <label style="grid-column: 1 / -1;">Alamat URL ESP32-CAM
+          <div class="row" style="margin-top: 2px;">
+            <input id="esp32UrlInput" type="text" value="http://192.168.4.1" placeholder="http://192.168.4.1" style="flex: 1; min-width: 200px;" />
+            <button id="esp32DiscoverBtn" class="btn">Cari Otomatis</button>
+            <button id="esp32StatusBtn" class="btn">Cek Status</button>
+          </div>
+        </label>
+        <label>Ambang Berantakan (%)
+          <input id="esp32ThreshInput" type="number" min="40" max="95" value="58" />
+        </label>
+        <label>Mode Otomatis
+          <select id="esp32IntervalSel">
+            <option value="0" selected>Sekali Klik (Manual)</option>
+            <option value="2000">Pantau Tiap 2 Detik</option>
+            <option value="4000">Pantau Tiap 4 Detik</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="row" style="margin-top: 12px;">
+        <button id="esp32CaptureBtn" class="btn primary">Ambil Foto &amp; Prediksi dari ESP32</button>
+        <button id="esp32AutoStopBtn" class="btn hidden">Hentikan Pantau</button>
+        <button id="esp32LedOnBtn" class="btn">LED ON</button>
+        <button id="esp32LedOffBtn" class="btn">LED OFF</button>
+      </div>
+
+      <div class="row" style="margin-top: 10px;">
+        <label style="font-size:0.85rem;color:var(--muted);">
+          <input id="esp32AutoLed" type="checkbox" checked /> Kirim sinyal LED otomatis (<code>on</code> jika berantakan, <code>off</code> jika rapi)
+        </label>
+        <label style="font-size:0.85rem;color:var(--muted);">
+          <input id="esp32AutoAudio" type="checkbox" checked /> Bunyikan <code>pengingat.mp3</code> jika berantakan
+        </label>
+      </div>
+
+      <div id="esp32StatusPill" class="pill" style="display:inline-block; margin-top: 10px;">
+        Hubungkan Wi-Fi ke "ShoeSense-CAM" atau klik "Cari Otomatis".
+      </div>
+
+      <div id="esp32Media" class="media-box hidden">
+        <img id="esp32Img" alt="Foto dari ESP32-CAM" style="max-width:100%; max-height:380px; display:block;" />
+      </div>
+      <div id="esp32Result" class="result hidden"></div>
+      <ul id="esp32Log" class="log"></ul>
+    </section>
+  </div>
+
+  <audio id="alertAudio" src="/audio/pengingat.mp3" preload="auto"></audio>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const audioEl = $("alertAudio");
+    const canvas = document.createElement("canvas");
+    const ctx = canvas.getContext("2d");
+
+    // Cek status backend
+    let defaultThreshold = 0.58;
+    fetch("/api/health").then(r => r.json()).then(d => {
+      defaultThreshold = Number(d.default_threshold) || 0.58;
+      const pct = Math.round(defaultThreshold * 100);
+      $("threshInput").value = String(pct);
+      $("esp32ThreshInput").value = String(pct);
+      $("healthPill").textContent = `Model Siap • CV ${d.cv_group_accuracy}% • Audio ${d.audio_ready ? "OK" : "Tidak ada"}`;
+    }).catch(() => $("healthPill").textContent = "Server tidak terhubung");
+
+    // Tab switching
+    document.querySelectorAll(".tab").forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        $("tab-upload").classList.toggle("hidden", btn.dataset.tab !== "upload");
+        $("tab-camera").classList.toggle("hidden", btn.dataset.tab !== "camera");
+        $("tab-esp32").classList.toggle("hidden", btn.dataset.tab !== "esp32");
+      };
+    });
+
+    const playAlert = (onBlocked) => {
+      audioEl.currentTime = 0;
+      audioEl.play().catch(() => {
+        if (onBlocked) onBlocked();
+      });
+    };
+    $("testAudioBtn1").onclick = () => playAlert(() => alert("Browser memblokir audio. Izinkan suara untuk situs ini."));
+    $("testAudioBtn2").onclick = () => playAlert(() => addLog("Audio diblokir browser — klik Uji Suara untuk mengaktifkan."));
+
+    async function callPredict(blob, threshold, roi) {
+      const fd = new FormData();
+      fd.append("file", blob, "frame.jpg");
+      fd.append("threshold", String(threshold));
+      if (roi) fd.append("roi", roi);
+      const res = await fetch("/api/predict", { method: "POST", body: fd });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.detail || `Server error (${res.status})`);
+      return data;
+    }
+
+    function renderResult(el, data, extra = "") {
+      el.className = `result ${data.label}`;
+      el.innerHTML = `
+        <div>
+          <div class="badge">${data.label} (${data.confidence_pct}%)</div>
+          <div class="meta">Berantakan: ${(data.prob_berantakan * 100).toFixed(1)}% &bull; Rapi: ${(data.prob_rapi * 100).toFixed(1)}% &bull; ${data.latency_ms} ms</div>
+        </div>
+        ${extra ? `<div class="pill">${extra}</div>` : ""}
+      `;
+    }
+
+    // === MODE UPLOAD ===
+    let previewUrl = null;
+    const handleFile = async (file) => {
+      if (!file) return;
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      previewUrl = URL.createObjectURL(file);
+      $("previewImg").src = previewUrl;
+      $("uploadMedia").classList.remove("hidden");
+      $("uploadResult").className = "result";
+      $("uploadResult").innerHTML = `<div class="meta">Menganalisis gambar...</div>`;
+
+      try {
+        const data = await callPredict(file, defaultThreshold, null);
+        renderResult($("uploadResult"), data, data.should_alert ? "Perlu dirapikan" : "Kondisi baik");
+        if (data.should_alert && $("uploadAutoAudio").checked) playAlert();
+      } catch (err) {
+        $("uploadResult").className = "result berantakan";
+        $("uploadResult").innerHTML = `<div><div class="badge">GAGAL ANALISIS</div><div class="meta">${err.message || "Pastikan server aktif."}</div></div>`;
+      } finally {
+        $("fileInput").value = "";
+      }
+    };
+
+    $("dropZone").onclick = () => $("fileInput").click();
+    $("fileInput").onchange = (e) => handleFile(e.target.files[0]);
+    $("dropZone").ondragover = (e) => { e.preventDefault(); $("dropZone").classList.add("drag"); };
+    $("dropZone").ondragleave = () => $("dropZone").classList.remove("drag");
+    $("dropZone").ondrop = (e) => {
+      e.preventDefault();
+      $("dropZone").classList.remove("drag");
+      handleFile(e.dataTransfer.files[0]);
+    };
+
+    // === MODE KAMERA REAL-TIME ===
+    let stream = null, timer = null, busy = false, starting = false;
+    let streak = 0, lastAlertAt = 0;
+
+    const clampNum = (el, min, max, fallback) => {
+      const n = Number(el.value);
+      const valid = Number.isFinite(n) && el.value.trim() !== "" ? Math.min(max, Math.max(min, n)) : fallback;
+      el.value = String(valid);
+      return valid;
+    };
+
+    $("useRoi").onchange = () => $("roiOverlay").classList.toggle("hidden", !$("useRoi").checked);
+
+    function addLog(text) {
+      const li = document.createElement("li");
+      li.textContent = `[${new Date().toLocaleTimeString("id-ID")}] ${text}`;
+      $("camLog").prepend(li);
+      while ($("camLog").children.length > 8) $("camLog").lastChild.remove();
+    }
+
+    async function tickCamera() {
+      if (busy || !stream || $("video").videoWidth === 0) return;
+      busy = true;
+      try {
+        canvas.width = $("video").videoWidth;
+        canvas.height = $("video").videoHeight;
+        ctx.drawImage($("video"), 0, 0);
+        const blob = await new Promise(r => canvas.toBlob(r, "image/jpeg", 0.85));
+        if (!blob) return;
+
+        const threshold = clampNum($("threshInput"), 40, 95, Math.round(defaultThreshold * 100)) / 100;
+        const reqConsec = Math.round(clampNum($("consecInput"), 1, 10, 3));
+        const cooldownMs = clampNum($("cooldownInput"), 5, 120, 20) * 1000;
+        const roi = $("useRoi").checked ? "0.15,0.25,0.85,0.95" : null;
+
+        const data = await callPredict(blob, threshold, roi);
+        streak = data.should_alert ? streak + 1 : 0;
+
+        let info = `Streak: ${streak}/${reqConsec}`;
+        const now = Date.now();
+        if (streak >= reqConsec) {
+          if (now - lastAlertAt >= cooldownMs) {
+            lastAlertAt = now;
+            streak = 0;
+            playAlert(() => addLog("Audio diblokir browser — klik Uji Suara untuk mengaktifkan."));
+            info = "Audio pengingat diputar!";
+            addLog(`BERANTAKAN (${data.confidence_pct}%) -> pengingat.mp3 diputar`);
+          } else {
+            const sisa = Math.ceil((cooldownMs - (now - lastAlertAt)) / 1000);
+            info = `Cooldown ${sisa}d`;
+          }
+        }
+        renderResult($("camResult"), data, info);
+      } catch (err) {
+        addLog(`Gagal memproses frame: ${err.message || err}`);
+      } finally {
+        busy = false;
+      }
+    }
+
+    async function loadCameraList() {
+      if (!navigator.mediaDevices?.enumerateDevices) return;
+      const devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === "videoinput");
+      if (!devs.length) return;
+      const sel = $("camSel");
+      const current = sel.value;
+      // Tambahkan perangkat spesifik jika belum ada
+      devs.forEach((d, idx) => {
+        if (![...sel.options].some(o => o.value === d.deviceId)) {
+          const opt = document.createElement("option");
+          opt.value = d.deviceId;
+          opt.textContent = d.label || `Kamera ${idx + 1}`;
+          sel.appendChild(opt);
+        }
+      });
+      if ([...sel.options].some(o => o.value === current)) sel.value = current;
+    }
+
+    async function startCamera() {
+      if (starting) return;
+      starting = true;
+      $("startCamBtn").disabled = true;
+
+      // Unlock autoplay audio saat tombol diklik
+      try { await audioEl.play(); audioEl.pause(); audioEl.currentTime = 0; } catch (_) {}
+
+      if (!navigator.mediaDevices?.getUserMedia) {
+        const p = location.port ? `:${location.port}` : "";
+        const msg = `Browser memblokir kamera karena halaman tidak dibuka melalui http://127.0.0.1${p} atau http://localhost${p}.`;
+        $("camResult").className = "result berantakan";
+        $("camResult").innerHTML = `<div><div class="badge">KAMERA DIBLOKIR</div><div class="meta">${msg}</div></div>`;
+        addLog(msg);
+        $("startCamBtn").disabled = false;
+        starting = false;
+        return;
+      }
+
+      try {
+        clearInterval(timer);
+        if (stream) {
+          stream.getTracks().forEach(t => t.stop());
+          stream = null;
+        }
+        const choice = $("camSel").value;
+        const videoCfg = choice === "default"
+          ? { width: { ideal: 640 }, height: { ideal: 480 } }
+          : (choice === "environment" || choice === "user")
+            ? { facingMode: { ideal: choice }, width: { ideal: 640 }, height: { ideal: 480 } }
+            : { deviceId: { exact: choice }, width: { ideal: 640 }, height: { ideal: 480 } };
+
+        stream = await navigator.mediaDevices.getUserMedia({ video: videoCfg, audio: false });
+        $("video").srcObject = stream;
+        $("stopCamBtn").disabled = false;
+        streak = 0;
+        timer = setInterval(tickCamera, Number($("intervalSel").value));
+        addLog("Pemantauan kamera dimulai");
+        await loadCameraList();
+      } catch (err) {
+        clearInterval(timer);
+        stream = null;
+        $("video").srcObject = null;
+        $("startCamBtn").disabled = false;
+        $("stopCamBtn").disabled = true;
+        const map = {
+          NotAllowedError: "Izin kamera ditolak oleh browser/perangkat.",
+          NotFoundError: "Perangkat kamera tidak ditemukan.",
+          NotReadableError: "Kamera sedang dipakai oleh aplikasi lain.",
+        };
+        const msg = map[err.name] || `Gagal membuka kamera: ${err.message || err.name}`;
+        $("camResult").className = "result berantakan";
+        $("camResult").innerHTML = `<div><div class="badge">KAMERA GAGAL</div><div class="meta">${msg}</div></div>`;
+        addLog(msg);
+      } finally {
+        starting = false;
+      }
+    }
+
+    $("startCamBtn").onclick = startCamera;
+    $("camSel").onchange = () => { if (stream) startCamera(); };
+
+    $("intervalSel").onchange = () => {
+      if (stream) {
+        clearInterval(timer);
+        timer = setInterval(tickCamera, Number($("intervalSel").value));
+      }
+    };
+
+    $("stopCamBtn").onclick = () => {
+      clearInterval(timer);
+      if (stream) stream.getTracks().forEach(t => t.stop());
+      stream = null;
+      $("video").srcObject = null;
+      $("startCamBtn").disabled = false;
+      $("stopCamBtn").disabled = true;
+      $("camResult").className = "result";
+      $("camResult").innerHTML = `<div><div class="badge">KAMERA BERHENTI</div><div class="meta">Tekan Mulai Kamera untuk memantau lagi.</div></div>`;
+      addLog("Pemantauan kamera dihentikan");
+    };
+
+    // === MODE ESP32-CAM (SHOESENSE) ===
+    let esp32Timer = null, esp32Busy = false;
+
+    function addEsp32Log(text) {
+      const li = document.createElement("li");
+      li.textContent = `[${new Date().toLocaleTimeString("id-ID")}] ${text}`;
+      $("esp32Log").prepend(li);
+      while ($("esp32Log").children.length > 8) $("esp32Log").lastChild.remove();
+    }
+
+    function stopEsp32Auto() {
+      if (esp32Timer) {
+        clearInterval(esp32Timer);
+        esp32Timer = null;
+      }
+      $("esp32IntervalSel").value = "0";
+      $("esp32AutoStopBtn").classList.add("hidden");
+    }
+
+    $("esp32DiscoverBtn").onclick = async () => {
+      $("esp32DiscoverBtn").disabled = true;
+      $("esp32StatusPill").textContent = "Mencari ESP32-CAM (UDP 4210, 192.168.4.1, shoesense-cam.local)...";
+      try {
+        const res = await fetch("/api/esp32/discover");
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || `Server error (${res.status})`);
+        if (data.found && data.best_url) {
+          $("esp32UrlInput").value = data.best_url;
+          const first = data.candidates[0] || {};
+          const dev = first.device_id ? ` • ID: ${first.device_id}` : "";
+          const rssi = first.rssi !== undefined && first.rssi !== null ? ` • RSSI: ${first.rssi}` : "";
+          $("esp32StatusPill").textContent = `Ditemukan: ${data.best_url} (${first.source || "ok"}${dev}${rssi})`;
+          addEsp32Log(`ESP32 ditemukan di ${data.best_url} via ${first.source || "scan"}`);
+        } else {
+          $("esp32StatusPill").textContent = "ESP32-CAM tidak ditemukan. Pastikan terhubung ke Wi-Fi ShoeSense-CAM atau Wi-Fi kelas yang sama.";
+          addEsp32Log("Cari otomatis tidak menemukan ESP32-CAM.");
+        }
+      } catch (err) {
+        $("esp32StatusPill").textContent = `Gagal mencari ESP32: ${err.message || err}`;
+      } finally {
+        $("esp32DiscoverBtn").disabled = false;
+      }
+    };
+
+    $("esp32StatusBtn").onclick = async () => {
+      const url = $("esp32UrlInput").value.trim() || "http://192.168.4.1";
+      $("esp32StatusBtn").disabled = true;
+      $("esp32StatusPill").textContent = `Memeriksa status ${url}...`;
+      try {
+        const res = await fetch(`/api/esp32/status?url=${encodeURIComponent(url)}`);
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || `Server error (${res.status})`);
+        const st = data.status || {};
+        $("esp32StatusPill").textContent = `Terhubung: ${data.url} • Kamera ${st.camera_ready ? "Siap" : "Belum Siap"}${st.ip ? ` • IP ${st.ip}` : ""}${st.rssi !== undefined ? ` • RSSI ${st.rssi}` : ""}`;
+        addEsp32Log(`Status OK (${data.url})`);
+      } catch (err) {
+        $("esp32StatusPill").textContent = err.message || "Gagal cek status ESP32-CAM";
+        addEsp32Log(`Cek status gagal: ${err.message || err}`);
+      } finally {
+        $("esp32StatusBtn").disabled = false;
+      }
+    };
+
+    async function sendManualLed(state) {
+      const url = $("esp32UrlInput").value.trim() || "http://192.168.4.1";
+      const fd = new FormData();
+      fd.append("url", url);
+      fd.append("state", state);
+      try {
+        const res = await fetch("/api/esp32/led", { method: "POST", body: fd });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || `Server error (${res.status})`);
+        $("esp32StatusPill").textContent = `LED ESP32 diatur ke ${state.toUpperCase()} (${data.url})`;
+        addEsp32Log(`LED manual -> ${state.toUpperCase()}`);
+      } catch (err) {
+        $("esp32StatusPill").textContent = err.message || "Gagal mengontrol LED";
+        addEsp32Log(`Kontrol LED gagal: ${err.message || err}`);
+      }
+    }
+    $("esp32LedOnBtn").onclick = () => sendManualLed("on");
+    $("esp32LedOffBtn").onclick = () => sendManualLed("off");
+
+    async function captureAndPredictEsp32() {
+      if (esp32Busy) return;
+      esp32Busy = true;
+      const singleBtn = $("esp32CaptureBtn");
+      singleBtn.disabled = true;
+
+      const espUrl = $("esp32UrlInput").value.trim() || "http://192.168.4.1";
+      const threshold = clampNum($("esp32ThreshInput"), 40, 95, Math.round(defaultThreshold * 100)) / 100;
+      const autoLed = $("esp32AutoLed").checked;
+
+      $("esp32Result").className = "result";
+      $("esp32Result").innerHTML = `<div class="meta">Mengambil foto dari ${espUrl}/capture dan menjalankan XGBoost...</div>`;
+
+      const fd = new FormData();
+      fd.append("url", espUrl);
+      fd.append("threshold", String(threshold));
+      fd.append("auto_led", autoLed ? "true" : "false");
+
+      try {
+        const res = await fetch("/api/esp32/capture-predict", { method: "POST", body: fd });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.detail || `Server error (${res.status})`);
+
+        $("esp32Img").src = data.image_base64;
+        $("esp32Media").classList.remove("hidden");
+
+        let ledBadge = "LED Nonaktif";
+        if (data.led_state) {
+          ledBadge = data.led_synced
+            ? `LED ${data.led_state.toUpperCase()} OK`
+            : `LED ${data.led_state.toUpperCase()} Gagal`;
+        }
+        renderResult($("esp32Result"), data, `${data.image_width}x${data.image_height} • ${ledBadge}`);
+        $("esp32StatusPill").textContent = `Foto diterima dari ${data.esp32_url} (${data.image_width}x${data.image_height}) • ${ledBadge}`;
+        addEsp32Log(`${data.label.toUpperCase()} (${data.confidence_pct}%) • ${ledBadge}`);
+
+        if (data.should_alert && $("esp32AutoAudio").checked) {
+          playAlert(() => addEsp32Log("Audio diblokir browser — klik Uji Suara di tab lain jika perlu."));
+        }
+      } catch (err) {
+        $("esp32Result").className = "result berantakan";
+        $("esp32Result").innerHTML = `<div><div class="badge">GAGAL AMBIL / PREDIKSI</div><div class="meta">${err.message || "Pastikan ESP32-CAM aktif & terhubung."}</div></div>`;
+        addEsp32Log(`Error: ${err.message || err}`);
+      } finally {
+        singleBtn.disabled = false;
+        esp32Busy = false;
+      }
+    }
+
+    $("esp32CaptureBtn").onclick = () => {
+      // Unlock audio autoplay saat klik manual
+      audioEl.play().then(() => { audioEl.pause(); audioEl.currentTime = 0; }).catch(() => {});
+      captureAndPredictEsp32();
+    };
+
+    $("esp32IntervalSel").onchange = () => {
+      const ms = Number($("esp32IntervalSel").value);
+      if (esp32Timer) {
+        clearInterval(esp32Timer);
+        esp32Timer = null;
+      }
+      if (ms > 0) {
+        $("esp32AutoStopBtn").classList.remove("hidden");
+        captureAndPredictEsp32();
+        esp32Timer = setInterval(captureAndPredictEsp32, ms);
+      } else {
+        $("esp32AutoStopBtn").classList.add("hidden");
+      }
+    };
+    $("esp32AutoStopBtn").onclick = stopEsp32Auto;
+  </script>
+</body>
+</html>

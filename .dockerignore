@@ -1,0 +1,11 @@
+foto-psd/
+*.ipynb
+*.csv
+output/certs/
+output/models/
+output/artifacts/model_gradient_boosting.pkl
+output/artifacts/model_mobilenetv2_svc.pkl
+__pycache__/
+*.pyc
+.venv/
+.git/

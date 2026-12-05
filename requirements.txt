@@ -1,0 +1,11 @@
+fastapi==0.115.12
+uvicorn==0.34.0
+python-multipart>=0.0.18
+opencv-python-headless>=4.10.0
+scikit-image==0.26.0
+scipy==1.17.1
+scikit-learn==1.8.0
+xgboost==3.2.0
+pandas==2.3.3
+joblib==1.5.3
+numpy==2.4.3

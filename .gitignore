@@ -1,0 +1,7 @@
+foto-psd/
+__pycache__/
+*.py[cod]
+.venv/
+.ipynb_checkpoints/
+output/artifacts/*.backup.pkl
+output/certs/
